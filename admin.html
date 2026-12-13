@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إدارة Darna Food</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ed;font-family:Cairo,sans-serif;color:#183629}
+header{background:#03291d;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h2{color:#f5b400;margin:0}
+header a{color:#f5b400;text-decoration:none}
+.container{max-width:950px;margin:30px auto;padding:15px}
+.panel{background:white;padding:24px;border-radius:15px;box-shadow:0 4px 20px #00000010;margin-bottom:22px}
+h3{color:#075536}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ddd;border-radius:8px;font-family:inherit}
+button{border:0;border-radius:8px;padding:11px 18px;cursor:pointer;font-family:inherit;font-weight:bold}
+.primary{background:#075536;color:white}
+.gold{background:#f5b400;color:#222}
+.danger{background:#b52b2b;color:white}
+.secondary{background:#e8eee9;color:#183629}
+.hidden{display:none}
+.status{padding:12px;border-radius:8px;margin:12px 0;background:#edf5ef}
+.item{border:1px solid #eee;padding:14px;border-radius:10px;margin:12px 0}
+.item h4{margin:0 0 6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:600px){.container{padding:10px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🍽 Darna Food | الإدارة</h2>
+<a href="index.html">العودة إلى الموقع ↩</a>
+</header>
+
+<div class="container">
+
+<section id="loginPanel" class="panel">
+<h3>🔐 تسجيل دخول المدير</h3>
+<p>أدخل البريد الإلكتروني وكلمة المرور الخاصة بحساب المدير في Supabase.</p>
+<label>البريد الإلكتروني</label>
+<input type="email" id="email" placeholder="البريد الإلكتروني" autocomplete="username">
+<label>كلمة المرور</label>
+<input type="password" id="password" placeholder="كلمة المرور" autocomplete="current-password">
+<button class="primary" onclick="login()">تسجيل الدخول</button>
+<div id="loginMessage" class="status"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="panel">
+<h3>مرحباً بك في لوحة التحكم 👋</h3>
+<p>من هنا يمكنك إدارة قائمة طعام المطعم.</p>
+<button class="danger" onclick="logout()">تسجيل الخروج</button>
+</div>
+
+<div class="panel">
+<h3 id="formTitle">➕ إضافة طبق جديد</h3>
+<input type="hidden" id="dishId">
+
+<label>اسم الطبق</label>
+<input id="dishName" placeholder="مثال: كسكس جزائري">
+
+<label>وصف الطبق</label>
+<textarea id="dishDescription" placeholder="اكتب وصف الطبق"></textarea>
+
+<label>السعر بالدينار الجزائري</label>
+<input id="dishPrice" type="number" min="0" step="0.01" placeholder="مثال: 1200">
+
+<label>رابط صورة الطبق</label>
+<input id="dishImage" type="url" placeholder="رابط الصورة يبدأ بـ https://">
+
+<label>التصنيف</label>
+<select id="dishCategory">
+<option>الأطباق التقليدية</option>
+<option>المشويات</option>
+<option>الحلويات</option>
+<option>المشروبات</option>
+</select>
+
+<label>
+<input id="dishAvailable" type="checkbox" checked style="width:auto">
+الطبق متوفر حالياً
+</label>
+
+<div class="actions">
+<button class="primary" onclick="saveDish()">حفظ الطبق</button>
+<button class="secondary" onclick="clearForm()">إلغاء</button>
+</div>
+<div id="formMessage" class="status"></div>
+</div>
+
+<div class="panel">
+<h3>📋 قائمة الأطباق</h3>
+<button class="gold" onclick="loadDishes()">تحديث القائمة</button>
+<div id="dishList">جاري تحميل الأطباق...</div>
+</div>
+</section>
+</div>
+
+<script>
+const SUPABASE_URL = "ضع_رابط_Supabase_هنا";
+const SUPABASE_KEY = "ضع_المفتاح_العام_هنا";
+
+let db = null;
+let currentUser = null;
+let dishes = [];
+
+function showMessage(id,message){
+ document.getElementById(id).textContent=message;
+}
+
+function init(){
+ if(!window.supabase ||
+    !SUPABASE_URL.startsWith("https://") ||
+    SUPABASE_URL.includes("ضع_") ||
+    SUPABASE_KEY.includes("ضع_")){
+   showMessage("loginMessage","يجب إعداد رابط Supabase والمفتاح العام أولاً.");
+   return;
+ }
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ db.auth.getSession().then(({data})=>{
+   if(data.session) checkAdmin(data.session.user);
+ });
+}
+
+async function login(){
+ if(!db){init();if(!db)return;}
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password){
+   showMessage("loginMessage","أدخل البريد وكلمة المرور.");
+   return;
+ }
+ showMessage("loginMessage","جاري تسجيل الدخول...");
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){
+   showMessage("loginMessage","تعذر تسجيل الدخول: "+error.message);
+   return;
+ }
+ await checkAdmin(data.user);
+}
+
+async function checkAdmin(user){
+ const {data,error}=await db.from("admins")
+   .select("user_id").eq("user_id",user.id).maybeSingle();
+
+ if(error||!data){
+   await db.auth.signOut();
+   showMessage("loginMessage","هذا الحساب ليس لديه صلاحية المدير. تحقق من جدول admins وسياسات Supabase.");
+   return;
+ }
+ currentUser=user;
+ document.getElementById("loginPanel").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ loadDishes();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginPanel").classList.remove("hidden");
+ document.getElementById("password").value="";
+}
+
+async function loadDishes(){
+ const {data,error}=await db.from("menu_items")
+   .select("*").order("created_at",{ascending:false});
+ if(error){
+   document.getElementById("dishList").textContent="خطأ في تحميل الأطباق: "+error.message;
+   return;
+ }
+ dishes=data||[];
+ renderDishes();
+}
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function renderDishes(){
+ const box=document.getElementById("dishList");
+ if(!dishes.length){box.textContent="لا توجد أطباق بعد.";return;}
+ box.innerHTML=dishes.map(d=>`
+ <div class="item">
+ <h4>${safe(d.name)}</h4>
+ <p>${safe(d.description||"")}</p>
+ <p>السعر: ${Number(d.price).toLocaleString("fr-FR")} دج</p>
+ <p>التصنيف: ${safe(d.category||"غير محدد")}</p>
+ <p>الحالة: ${d.is_available?"متوفر":"غير متوفر"}</p>
+ <div class="actions">
+ <button class="gold" onclick="editDish('${d.id}')">تعديل</button>
+ <button class="secondary" onclick="toggleAvailability('${d.id}')">تغيير التوفر</button>
+ <button class="danger" onclick="deleteDish('${d.id}')">حذف</button>
+ </div>
+ </div>`).join("");
+}
+
+async function saveDish(){
+ const id=document.getElementById("dishId").value;
+ const name=document.getElementById("dishName").value.trim();
+ const description=document.getElementById("dishDescription").value.trim();
+ const price=Number(document.getElementById("dishPrice").value);
+ const image_url=document.getElementById("dishImage").value.trim();
+ const category=document.getElementById("dishCategory").value;
+ const is_available=document.getElementById("dishAvailable").checked;
+
+ if(!name||document.getElementById("dishPrice").value===""||price<0||!Number.isFinite(price)){
+   showMessage("formMessage","أدخل اسم الطبق وسعراً صحيحاً.");
+   return;
+ }
+ if(image_url&&!/^https:\/\//i.test(image_url)){
+   showMessage("formMessage","رابط الصورة يجب أن يبدأ بـ https://");
+   return;
+ }
+
+ const record={name,description,price,image_url,category,is_available};
+ let result;
+ if(id){
+   result=await db.from("menu_items").update(record).eq("id",id);
+ }else{
+   result=await db.from("menu_items").insert(record);
+ }
+ if(result.error){
+   showMessage("formMessage","تعذر الحفظ: "+result.error.message);
+   return;
+ }
+ showMessage("formMessage","تم حفظ الطبق بنجاح.");
+ clearForm();
+ loadDishes();
+}
+
+function editDish(id){
+ const d=dishes.find(x=>x.id===id);
+ if(!d)return;
+ document.getElementById("dishId").value=d.id;
+ document.getElementById("dishName").value=d.name||"";
+ document.getElementById("dishDescription").value=d.description||"";
+ document.getElementById("dishPrice").value=d.price;
+ document.getElementById("dishImage").value=d.image_url||"";
+ document.getElementById("dishCategory").value=d.category||"الأطباق التقليدية";
+ document.getElementById("dishAvailable").checked=d.is_available;
+ document.getElementById("formTitle").textContent="✏️ تعديل طبق";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function clearForm(){
+ document.getElementById("dishId").value="";
+ document.getElementById("dishName").value="";
+ document.getElementById("dishDescription").value="";
+ document.getElementById("dishPrice").value="";
+ document.getElementById("dishImage").value="";
+ document.getElementById("dishCategory").selectedIndex=0;
+ document.getElementById("dishAvailable").checked=true;
+ document.getElementById("formTitle").textContent="➕ إضافة طبق جديد";
+}
+
+async function toggleAvailability(id){
+ const d=dishes.find(x=>x.id===id);
+ if(!d)return;
+ const {error}=await db.from("menu_items")
+   .update({is_available:!d.is_available}).eq("id",id);
+ if(error){alert("تعذر التعديل: "+error.message);return;}
+ loadDishes();
+}
+
+async function deleteDish(id){
+ if(!confirm("هل أنت متأكد من حذف هذا الطبق؟"))return;
+ const {error}=await db.from("menu_items").delete().eq("id",id);
+ if(error){alert("تعذر الحذف: "+error.message);return;}
+ loadDishes();
+}
+
+init();
+</script>
+</body>
+</html>
