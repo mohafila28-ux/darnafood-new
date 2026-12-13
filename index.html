@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darna Food | دارنا فود</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --green:#063c29;
+  --dark:#03291d;
+  --gold:#f5b400;
+  --cream:#fff9ef;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--cream);color:#222}
+a{text-decoration:none;color:inherit}
+header{
+  background:var(--dark);color:white;padding:14px 6%;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:20px;flex-wrap:wrap;position:sticky;top:0;z-index:10
+}
+.logo{font-size:27px;font-weight:900;color:var(--gold)}
+nav{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}
+nav a:hover{color:var(--gold)}
+.order-btn,.gold-btn{
+  background:var(--gold);color:#171717;padding:11px 22px;
+  border:0;border-radius:30px;font-weight:900;cursor:pointer
+}
+.hero{
+  min-height:390px;padding:65px 7%;display:flex;align-items:center;
+  background:linear-gradient(90deg,rgba(0,25,15,.9),rgba(0,25,15,.25)),
+  url('https://images.unsplash.com/photo-1547592180-85f173990554?w=1600') center/cover;
+  color:white
+}
+.hero-content{max-width:600px}
+.hero small{font-size:20px}
+.hero h1{font-size:clamp(38px,6vw,65px);line-height:1.4;margin:8px 0}
+.hero h1 span{color:var(--gold)}
+.hero p{font-size:19px;margin-bottom:25px}
+section{padding:45px 6%}
+.section-title{text-align:center;font-size:28px;margin-bottom:28px}
+.section-title span{color:#c58c00}
+.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.category{
+  background:var(--green);color:white;padding:24px 12px;
+  border-radius:14px;text-align:center;cursor:pointer;font-weight:800;
+  border:2px solid transparent
+}
+.category.active,.category:hover{border-color:var(--gold);color:var(--gold)}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.dish{
+  background:white;border-radius:17px;overflow:hidden;
+  box-shadow:0 4px 18px #00000012
+}
+.dish-photo{
+  height:155px;background:linear-gradient(135deg,#174b35,#d6a83e);
+  display:flex;align-items:center;justify-content:center;font-size:65px;
+  overflow:hidden
+}
+.dish-photo img{width:100%;height:100%;object-fit:cover}
+.dish-info{padding:17px}
+.dish-info h3{color:var(--green);margin-bottom:5px}
+.dish-info p{font-size:13px;color:#666;min-height:42px}
+.dish-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:13px}
+.price{color:#a87500;font-weight:900}
+.add-btn{
+  background:var(--green);color:white;border:0;border-radius:20px;
+  padding:8px 14px;cursor:pointer;font-family:inherit
+}
+.about{
+  background:var(--green);color:white;display:grid;
+  grid-template-columns:1fr 1fr;align-items:center;gap:30px
+}
+.about h2{color:var(--gold);font-size:30px;margin-bottom:12px}
+.about img{width:100%;height:240px;object-fit:cover;border-radius:18px}
+.contact{text-align:center;background:#f2eadc}
+footer{background:var(--dark);color:white;text-align:center;padding:25px}
+.cart-box{
+  position:fixed;bottom:18px;left:18px;z-index:20;
+  background:var(--gold);color:#111;padding:13px 20px;
+  border-radius:30px;font-weight:900;cursor:pointer;
+  box-shadow:0 4px 15px #0003
+}
+#cartDetails{
+  display:none;position:fixed;bottom:75px;left:15px;width:min(340px,90vw);
+  background:white;padding:20px;border-radius:16px;z-index:21;
+  box-shadow:0 5px 25px #0004
+}
+#cartDetails button{margin-top:12px}
+@media(max-width:750px){
+  header{justify-content:center;text-align:center}
+  nav{justify-content:center;gap:13px}
+  .hero{min-height:350px;text-align:center;justify-content:center}
+  .categories{grid-template-columns:repeat(2,1fr)}
+  .menu-grid{grid-template-columns:repeat(2,1fr)}
+  .about{grid-template-columns:1fr}
+}
+@media(max-width:450px){
+  .menu-grid{grid-template-columns:1fr}
+  .hero p{font-size:16px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">🍽 Darna Food</div>
+  <nav>
+    <a href="#home">الرئيسية</a>
+    <a href="#menu">قائمة الطعام</a>
+    <a href="#about">من نحن</a>
+    <a href="#contact">اتصل بنا</a>
+  </nav>
+  <a class="order-btn" href="#menu">اطلب الآن 🛒</a>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="hero-content">
+    <small>مرحباً بكم في</small>
+    <h1>مطعم <span>دارنا فود</span></h1>
+    <p>أكل شهي، جودة عالية، وخدمة مميزة</p>
+    <a class="gold-btn" href="#menu">اكتشف قائمة الطعام</a>
+  </div>
+</section>
+
+<section>
+  <h2 class="section-title">أقسام <span>القائمة</span></h2>
+  <div class="categories" id="categories">
+    <button class="category active" onclick="filterCategory('الكل',this)">كل الأطباق</button>
+    <button class="category" onclick="filterCategory('الأطباق التقليدية',this)">🍲 الأطباق التقليدية</button>
+    <button class="category" onclick="filterCategory('المشويات',this)">🍢 المشويات</button>
+    <button class="category" onclick="filterCategory('الحلويات',this)">🍰 الحلويات</button>
+    <button class="category" onclick="filterCategory('المشروبات',this)">🥤 المشروبات</button>
+  </div>
+</section>
+
+<section id="menu">
+  <h2 class="section-title">قائمة <span>الطعام</span></h2>
+  <div class="menu-grid" id="menuGrid"></div>
+</section>
+
+<section class="about" id="about">
+  <div>
+    <h2>من نحن؟</h2>
+    <p>مرحباً بكم في دارنا فود. نقدم لكم أطباقاً شهية بمكونات طازجة وجودة عالية، في أجواء مريحة وخدمة تهتم براحتكم.</p>
+  </div>
+  <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=900" alt="أجواء المطعم">
+</section>
+
+<section class="contact" id="contact">
+  <h2 class="section-title">نسعد <span>بزيارتكم</span></h2>
+  <p>لطلباتكم واستفساراتكم، تواصلوا معنا عبر واتساب.</p>
+  <br>
+  <a class="gold-btn" href="#menu">اطلب وجبتك الآن</a>
+</section>
+</main>
+
+<div class="cart-box" onclick="toggleCart()">
+  🛒 السلة (<span id="cartCount">0</span>)
+</div>
+
+<div id="cartDetails">
+  <h3>سلة الطلبات</h3>
+  <div id="cartItems"></div>
+  <p>المجموع: <strong id="cartTotal">0</strong> دج</p>
+  <button class="gold-btn" onclick="sendOrder()">إرسال الطلب عبر واتساب</button>
+  <button class="add-btn" onclick="toggleCart()">إغلاق</button>
+</div>
+
+<footer>
+  <p>© 2026 Darna Food - جميع الحقوق محفوظة</p>
+</footer>
+
+<script>
+// ضع رابط Supabase والمفتاح العام لاحقاً هنا.
+// لا تضع أبداً مفتاح service_role أو أي مفتاح سري في الموقع.
+const SUPABASE_URL = "ضع_رابط_Supabase_هنا";
+const SUPABASE_KEY = "ضع_المفتاح_العام_هنا";
+
+// غيّر الرقم لاحقاً إلى رقم واتساب المطعم مع رمز الدولة، دون +
+const WHATSAPP_NUMBER = "213XXXXXXXXX";
+
+let db = null;
+let products = [
+  {id:"demo1",name:"كسكس جزائري",description:"كسكس تقليدي بالخضار واللحم",price:1200,category:"الأطباق التقليدية",is_available:true},
+  {id:"demo2",name:"طبق مشاوي",description:"تشكيلة مشوية شهية",price:1500,category:"المشويات",is_available:true},
+  {id:"demo3",name:"حلوى اليوم",description:"حلوى لذيذة وطازجة",price:400,category:"الحلويات",is_available:true},
+  {id:"demo4",name:"عصير طبيعي",description:"عصير منعش",price:250,category:"المشروبات",is_available:true}
+];
+
+let cart = [];
+let currentCategory = "الكل";
+
+async function loadProducts(){
+  if(window.supabase && SUPABASE_URL.startsWith("https://") &&
+     !SUPABASE_URL.includes("ضع_") && !SUPABASE_KEY.includes("ضع_")){
+    try{
+      db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      const {data,error} = await db.from("menu_items")
+        .select("*").eq("is_available",true).order("created_at",{ascending:false});
+      if(error) throw error;
+      products = data || [];
+    }catch(error){
+      console.error("Supabase:",error.message);
+    }
+  }
+  showProducts();
+}
+
+function showProducts(){
+  const grid = document.getElementById("menuGrid");
+  const shown = products.filter(p =>
+    currentCategory === "الكل" || p.category === currentCategory
+  );
+  if(!shown.length){
+    grid.innerHTML = "<p>لا توجد أطباق متاحة في هذا القسم حالياً.</p>";
+    return;
+  }
+  grid.innerHTML = shown.map(p => `
+    <article class="dish">
+      <div class="dish-photo">
+        ${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}">` : "🍽️"}
+      </div>
+      <div class="dish-info">
+        <h3>${escapeHTML(p.name)}</h3>
+        <p>${escapeHTML(p.description || "")}</p>
+        <div class="dish-bottom">
+          <span class="price">${Number(p.price).toLocaleString("fr-FR")} دج</span>
+          <button class="add-btn" onclick="addToCart('${String(p.id)}')">أضف للسلة +</button>
+        </div>
+      </div>
+    </article>
+  `).join("");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function filterCategory(category,button){
+  currentCategory = category;
+  document.querySelectorAll(".category").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  showProducts();
+}
+
+function addToCart(id){
+  const product = products.find(p=>String(p.id)===id);
+  if(!product) return;
+  const existing = cart.find(p=>String(p.id)===id);
+  if(existing) existing.quantity++;
+  else cart.push({...product,quantity:1});
+  updateCart();
+}
+
+function updateCart(){
+  document.getElementById("cartCount").textContent =
+    cart.reduce((sum,p)=>sum+p.quantity,0);
+  document.getElementById("cartItems").innerHTML = cart.map(p=>`
+    <p>${escapeHTML(p.name)} × ${p.quantity}
+    <button onclick="removeFromCart('${String(p.id)}')">حذف</button></p>
+  `).join("");
+  document.getElementById("cartTotal").textContent =
+    cart.reduce((sum,p)=>sum+Number(p.price)*p.quantity,0).toLocaleString("fr-FR");
+}
+
+function removeFromCart(id){
+  cart = cart.filter(p=>String(p.id)!==id);
+  updateCart();
+}
+
+function toggleCart(){
+  const box=document.getElementById("cartDetails");
+  box.style.display=box.style.display==="block"?"none":"block";
+}
+
+function sendOrder(){
+  if(!cart.length){alert("السلة فارغة!");return;}
+  if(WHATSAPP_NUMBER.includes("X")){
+    alert("سنضيف رقم واتساب المطعم قبل تفعيل الطلبات.");
+    return;
+  }
+  let message="السلام عليكم، أريد طلب:%0A";
+  cart.forEach(p=>{
+    message+=`- ${p.name} × ${p.quantity} = ${p.price*p.quantity} دج%0A`;
+  });
+  const total=cart.reduce((s,p)=>s+Number(p.price)*p.quantity,0);
+  message+=`المجموع: ${total} دج`;
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`,"_blank");
+}
+
+loadProducts();
+</script>
+</body>
+</html>
