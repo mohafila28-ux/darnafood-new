@@ -27,7 +27,38 @@ button{border:0;border-radius:8px;padding:11px 18px;cursor:pointer;font-family:i
 .item{border:1px solid #eee;padding:14px;border-radius:10px;margin:12px 0}
 .item h4{margin:0 0 6px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-@media(max-width:600px){.container{padding:10px}.panel{padding:16px}}
+@media(max-width:600px){.container{padding:10px}.panel{padding:16px}}.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.stat-card {
+  background: #0d2925;
+  border: 1px solid #c9a44c;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+}
+
+.stat-card h4 {
+  color: #d8bd76;
+  font-size: 15px;
+}
+
+.stat-card p {
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+  margin: 10px 0 0;
+}
+
+@media (max-width: 600px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
@@ -93,6 +124,26 @@ button{border:0;border-radius:8px;padding:11px 18px;cursor:pointer;font-family:i
 <div id="formMessage" class="status"></div>
 </div>
 
+ <div class="panel">
+<h3>📊 إحصائيات المطعم</h3>
+
+<div class="stats">
+  <div class="stat-card">
+    <h4>إجمالي الأطباق</h4>
+    <p id="totalDishes">0</p>
+  </div>
+
+  <div class="stat-card">
+    <h4>الأطباق المتوفرة</h4>
+    <p id="availableDishes">0</p>
+  </div>
+
+  <div class="stat-card">
+    <h4>الأطباق غير المتوفرة</h4>
+    <p id="unavailableDishes">0</p>
+  </div>
+</div>
+</div>
 <div class="panel">
 <h3>📋 قائمة الأطباق</h3>
 <button class="gold" onclick="loadDishes()">تحديث القائمة</button>
@@ -174,8 +225,17 @@ async function loadDishes(){
    document.getElementById("dishList").textContent="خطأ في تحميل الأطباق: "+error.message;
    return;
  }
- dishes=data||[];
- renderDishes();
+dishes=data||[];
+
+document.getElementById("totalDishes").textContent = dishes.length;
+
+document.getElementById("availableDishes").textContent =
+dishes.filter(d => d.is_available).length;
+
+document.getElementById("unavailableDishes").textContent =
+dishes.filter(d => !d.is_available).length;
+
+renderDishes();
 }
 
 function safe(value){
