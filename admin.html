@@ -70,8 +70,8 @@ button{border:0;border-radius:8px;padding:11px 18px;cursor:pointer;font-family:i
 <label>السعر بالدينار الجزائري</label>
 <input id="dishPrice" type="number" min="0" step="0.01" placeholder="مثال: 1200">
 
-<label>رابط صورة الطبق</label>
-<input id="dishImage" type="url" placeholder="رابط الصورة يبدأ بـ https://">
+<label>صورة الطبق</label>
+<input id="dishImageFile" type="file" accept="image/*">
 
 <label>التصنيف</label>
 <select id="dishCategory">
@@ -202,53 +202,111 @@ function renderDishes(){
  </div>`).join("");
 }
 
+ 
+let currentImageUrl = "";
+ 
 async function saveDish(){
- const id=document.getElementById("dishId").value;
- const name=document.getElementById("dishName").value.trim();
- const description=document.getElementById("dishDescription").value.trim();
- const price=Number(document.getElementById("dishPrice").value);
- const image_url=document.getElementById("dishImage").value.trim();
- const category=document.getElementById("dishCategory").value;
- const is_available=document.getElementById("dishAvailable").checked;
+ const id = document.getElementById("dishId").value;
+ const name = document.getElementById("dishName").value.trim();
+ const description = document.getElementById("dishDescription").value.trim();
+ const price = Number(document.getElementById("dishPrice").value);
+ const category = document.getElementById("dishCategory").value;
+ const is_available = document.getElementById("dishAvailable").checked;
+ const file = document.getElementById("dishImageFile").files[0];
 
- if(!name||document.getElementById("dishPrice").value===""||price<0||!Number.isFinite(price)){
+ if(!name || document.getElementById("dishPrice").value === "" || price < 0 || !Number.isFinite(price)){
    showMessage("formMessage","أدخل اسم الطبق وسعراً صحيحاً.");
    return;
  }
- if(image_url&&!/^https:\/\//i.test(image_url)){
-   showMessage("formMessage","رابط الصورة يجب أن يبدأ بـ https://");
+
+ if(file){
+   if(!file.type.startsWith("image/")){
+     showMessage("formMessage","اختر ملف صورة صحيحاً.");
+     return;
+   }
+
+   if(file.size > 5 * 1024 * 1024){
+     showMessage("formMessage","حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
+     return;
+   }
+ }
+
+ let image_url = currentImageUrl;
+
+ if(file){
+   showMessage("formMessage","جاري رفع الصورة...");
+
+   const extension = file.name.split(".").pop().replace(/[^a-zA-Z0-9]/g,"");
+   const filePath = Date.now() + "-" + Math.random().toString(36).slice(2) + "." + extension;
+
+   const {error: uploadError} = await db.storage
+     .from("dish-images")
+     .upload(filePath,file);
+
+   if(uploadError){
+     showMessage("formMessage","تعذر رفع الصورة: " + uploadError.message);
+     return;
+   }
+
+   const {data} = db.storage
+     .from("dish-images")
+     .getPublicUrl(filePath);
+
+   image_url = data.publicUrl;
+ }
+
+ const record = {name,description,price,image_url,category,is_available};
+
+ let result;
+
+ if(id){
+   result = await db.from("menu_items").update(record).eq("id",id);
+ }else{
+   result = await db.from("menu_items").insert(record);
+ }
+
+ if(result.error){
+   showMessage("formMessage","تعذر الحفظ: " + result.error.message);
    return;
  }
 
- const record={name,description,price,image_url,category,is_available};
- let result;
- if(id){
-   result=await db.from("menu_items").update(record).eq("id",id);
- }else{
-   result=await db.from("menu_items").insert(record);
- }
- if(result.error){
-   showMessage("formMessage","تعذر الحفظ: "+result.error.message);
-   return;
- }
  showMessage("formMessage","تم حفظ الطبق بنجاح.");
  clearForm();
  loadDishes();
 }
 
 function editDish(id){
- const d=dishes.find(x=>x.id===id);
+ const d = dishes.find(x=>x.id===id);
  if(!d)return;
- document.getElementById("dishId").value=d.id;
- document.getElementById("dishName").value=d.name||"";
- document.getElementById("dishDescription").value=d.description||"";
- document.getElementById("dishPrice").value=d.price;
- document.getElementById("dishImage").value=d.image_url||"";
- document.getElementById("dishCategory").value=d.category||"الأطباق التقليدية";
- document.getElementById("dishAvailable").checked=d.is_available;
- document.getElementById("formTitle").textContent="✏️ تعديل طبق";
+
+ document.getElementById("dishId").value = d.id;
+ document.getElementById("dishName").value = d.name || "";
+ document.getElementById("dishDescription").value = d.description || "";
+ document.getElementById("dishPrice").value = d.price;
+ document.getElementById("dishImageFile").value = "";
+ document.getElementById("dishCategory").value = d.category || "الأطباق التقليدية";
+ document.getElementById("dishAvailable").checked = d.is_available;
+
+ currentImageUrl = d.image_url || "";
+
+ document.getElementById("formTitle").textContent = "✏️ تعديل طبق";
  window.scrollTo({top:0,behavior:"smooth"});
 }
+
+function clearForm(){
+ document.getElementById("dishId").value = "";
+ document.getElementById("dishName").value = "";
+ document.getElementById("dishDescription").value = "";
+ document.getElementById("dishPrice").value = "";
+ document.getElementById("dishImageFile").value = "";
+ document.getElementById("dishCategory").selectedIndex = 0;
+ document.getElementById("dishAvailable").checked = true;
+
+ currentImageUrl = "";
+
+ document.getElementById("formTitle").textContent = "➕ إضافة طبق جديد";
+}
+
 
 function clearForm(){
  document.getElementById("dishId").value="";
